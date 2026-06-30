@@ -10,5 +10,6 @@ urlpatterns = [
     path('groups/<int:group_id>/add-expense/', views.add_expense, name='add_expense'),
     path('signup/', views.signup, name='signup'),
     path('groups/<int:group_id>/add-settlement/', views.add_settlement, name='add_settlement'),
+    path('groups/create/', views.create_group, name='create_group'),
 
 ]

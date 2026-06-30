@@ -9,7 +9,7 @@ from django.contrib.auth import login
 from django.contrib.auth.forms import UserCreationForm
 from .services import get_group_balances, get_simplified_debts, splits_match_expense_total
 from .models import Group, Expense, ExpenseSplit, Settlement
-
+from .models import Group, GroupMembership, Expense, ExpenseSplit, Settlement
 
 class SettlementForm(forms.Form):
     paid_to = forms.ModelChoiceField(queryset=User.objects.none(), label="Pay to")
@@ -26,6 +26,42 @@ class SettlementForm(forms.Form):
 class ExpenseForm(forms.Form):
     description = forms.CharField(max_length=255)
     amount = forms.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal('0.01'))
+
+class GroupForm(forms.Form):
+    name = forms.CharField(max_length=100, label="Group name")
+    members = forms.ModelMultipleChoiceField(
+        queryset=User.objects.none(),
+        widget=forms.CheckboxSelectMultiple,
+        required=False,
+        label="Add members"
+    )
+
+    def __init__(self, *args, current_user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if current_user is not None:
+            # Show every user EXCEPT the creator — they're added automatically
+            self.fields['members'].queryset = User.objects.exclude(id=current_user.id)
+
+@login_required
+def create_group(request):
+    if request.method == 'POST':
+        form = GroupForm(request.POST, current_user=request.user)
+        if form.is_valid():
+            group = Group.objects.create(
+                name=form.cleaned_data['name'],
+                created_by=request.user
+            )
+            # The creator is always a member of their own group
+            GroupMembership.objects.create(group=group, user=request.user)
+
+            for member in form.cleaned_data['members']:
+                GroupMembership.objects.create(group=group, user=member)
+
+            return redirect('ledger:group_detail', group_id=group.id)
+    else:
+        form = GroupForm(current_user=request.user)
+
+    return render(request, 'ledger/create_group.html', {'form': form})
 
 
 @login_required

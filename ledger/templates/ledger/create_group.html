@@ -1,0 +1,13 @@
+{% extends 'ledger/base.html' %}
+{% block title %}Create Group{% endblock %}
+{% block content %}
+    <a href="{% url 'ledger:group_list' %}" class="back-link">&laquo; Back to groups</a>
+    <h1>Create a Group</h1>
+    <div class="card">
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit">Create Group</button>
+        </form>
+    </div>
+{% endblock %}
