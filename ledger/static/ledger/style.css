@@ -1,84 +1,256 @@
-body {
-    font-family: Arial, sans-serif;
-    max-width: 700px;
-    margin: 40px auto;
-    padding: 0 20px;
-    color: #222;
-    background-color: #f7f7f7;
+/* ============================================
+   DESIGN TOKENS — change these, the whole site updates
+   ============================================ */
+:root {
+    --color-ink: #16213e;        /* deep navy — primary text, buttons, nav */
+    --color-ink-light: #2a3a5c;  /* hover state for ink elements */
+    --color-paper: #f6f5f1;      /* page background — warm off-white */
+    --color-card: #ffffff;       /* card backgrounds */
+    --color-border: #e2e0d9;
+    --color-accent: #c9a227;     /* gold — used sparingly, one signature touch */
+    --color-credit: #1f9d55;     /* green — money owed TO someone */
+    --color-debit: #c0392b;      /* red — money owed BY someone */
+
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'Inter', -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace; /* for money amounts only */
+
+    --radius: 10px;
 }
 
-nav {
-    margin-bottom: 20px;
-    padding-bottom: 10px;
-    border-bottom: 2px solid #333;
-}
-
-nav a {
-    text-decoration: none;
-    color: #333;
-    font-weight: bold;
-}
-
-h1, h2 {
-    color: #1a1a1a;
-}
-
-ul {
-    list-style: none;
-    padding: 0;
-}
-
-li {
-    background: white;
-    padding: 10px 15px;
-    margin-bottom: 8px;
-    border-radius: 6px;
-    border: 1px solid #ddd;
-}
-
-a {
-    color: #2563eb;
-}
-
-form p {
-    margin-bottom: 12px;
-}
-
-input[type="text"],
-input[type="number"] {
-    padding: 6px 10px;
-    width: 100%;
+* {
     box-sizing: border-box;
-    border: 1px solid #ccc;
-    border-radius: 4px;
 }
 
-button {
-    background-color: #2563eb;
-    color: white;
-    border: none;
-    padding: 8px 18px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 14px;
+body {
+    font-family: var(--font-body);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
 }
 
-button:hover {
-    background-color: #1d4ed8;
+/* ============================================
+   NAVIGATION
+   ============================================ */
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 4px;
+    margin-bottom: 32px;
+    border-bottom: 3px solid var(--color-ink);
+}
+
+.brand {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.4rem;
+    color: var(--color-ink);
+    text-decoration: none;
+    letter-spacing: -0.02em;
+}
+
+.brand::after {
+    content: '.';
+    color: var(--color-accent); /* the one spot of accent color, every page */
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.nav-links a {
+    color: var(--color-ink);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.nav-user {
+    font-size: 0.9rem;
+    color: #555;
 }
 
 .logout-btn {
     background: none;
     border: none;
-    color: #333;
-    font-weight: bold;
-    text-decoration: none;
+    color: var(--color-ink);
+    font-weight: 500;
+    font-family: var(--font-body);
+    text-decoration: underline;
     cursor: pointer;
     padding: 0;
-    font-size: 1em;
+    font-size: 0.95rem;
 }
 
 .logout-btn:hover {
-    text-decoration: underline;
-    background: none;
+    color: var(--color-debit);
+}
+
+/* ============================================
+   TYPOGRAPHY
+   ============================================ */
+h1, h2 {
+    font-family: var(--font-display);
+    color: var(--color-ink);
+    letter-spacing: -0.01em;
+}
+
+h1 {
+    font-size: 1.8rem;
+    margin-bottom: 6px;
+}
+
+h2 {
+    font-size: 1.1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #555;
+    margin-top: 36px;
+    margin-bottom: 12px;
+}
+
+/* ============================================
+   CARDS — every list item is a "card"
+   ============================================ */
+ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+li {
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* A row showing a person + a money amount (balances, debts) */
+.money-row {
+    border-left: 4px solid var(--color-border);
+}
+
+.money-row.credit {
+    border-left-color: var(--color-credit);
+}
+
+.money-row.debit {
+    border-left-color: var(--color-debit);
+}
+
+.amount {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 1rem;
+}
+
+.amount.credit { color: var(--color-credit); }
+.amount.debit { color: var(--color-debit); }
+
+.expense-meta {
+    font-size: 0.85rem;
+    color: #777;
+}
+
+/* ============================================
+   LINKS, BUTTONS, ACTIONS
+   ============================================ */
+a {
+    color: var(--color-ink);
+}
+
+.actions {
+    display: flex;
+    gap: 16px;
+    margin: 18px 0 8px;
+}
+
+.actions a {
+    text-decoration: none;
+    font-weight: 500;
+    padding: 8px 14px;
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius);
+}
+
+.actions a:hover {
+    background: var(--color-ink);
+    color: white;
+}
+
+.back-link {
+    display: inline-block;
+    margin-bottom: 16px;
+    font-size: 0.9rem;
+    color: #555;
+    text-decoration: none;
+}
+
+/* ============================================
+   FORMS
+   ============================================ */
+.card {
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 24px;
+}
+
+form p {
+    margin-bottom: 16px;
+}
+
+form label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="password"],
+select {
+    padding: 10px 12px;
+    width: 100%;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-family: var(--font-body);
+    font-size: 1rem;
+}
+
+input:focus, select:focus {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 1px;
+}
+
+button[type="submit"] {
+    background-color: var(--color-ink);
+    color: white;
+    border: none;
+    padding: 10px 22px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+button[type="submit"]:hover {
+    background-color: var(--color-ink-light);
+}
+
+.errorlist {
+    color: var(--color-debit);
+    font-size: 0.85rem;
+    list-style: none;
+    padding: 0;
+    margin: -10px 0 12px;
 }

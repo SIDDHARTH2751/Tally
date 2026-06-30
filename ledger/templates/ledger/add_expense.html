@@ -4,11 +4,13 @@
 {% block content %}
     <a href="{% url 'ledger:group_detail' group.id %}">&laquo; Back to {{ group.name }}</a>
     <h1>Add Expense to {{ group.name }}</h1>
+    <div class="card">
     <form method="post">
         {% csrf_token %}
         {{ form.as_p }}
         <button type="submit">Add Expense</button>
     </form>
+</div>
 {% endblock %}
 {% block extra_js %}
 <script src="{% static 'ledger/script.js' %}"></script>
