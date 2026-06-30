@@ -8,6 +8,20 @@ from .services import get_group_balances, get_simplified_debts
 from django.contrib.auth import login
 from django.contrib.auth.forms import UserCreationForm
 from .services import get_group_balances, get_simplified_debts, splits_match_expense_total
+from .models import Group, Expense, ExpenseSplit, Settlement
+
+
+class SettlementForm(forms.Form):
+    paid_to = forms.ModelChoiceField(queryset=User.objects.none(), label="Pay to")
+    amount = forms.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal('0.01'))
+
+    def __init__(self, *args, group=None, exclude_user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if group is not None:
+            queryset = group.members.all()
+            if exclude_user is not None:
+                queryset = queryset.exclude(id=exclude_user.id)
+            self.fields['paid_to'].queryset = queryset
 
 class ExpenseForm(forms.Form):
     description = forms.CharField(max_length=255)
@@ -100,3 +114,22 @@ def signup(request):
         form = UserCreationForm()
 
     return render(request, 'ledger/signup.html', {'form': form})
+
+@login_required
+def add_settlement(request, group_id):
+    group = get_object_or_404(Group, id=group_id, members=request.user)
+
+    if request.method == 'POST':
+        form = SettlementForm(request.POST, group=group, exclude_user=request.user)
+        if form.is_valid():
+            Settlement.objects.create(
+                group=group,
+                paid_by=request.user,
+                paid_to=form.cleaned_data['paid_to'],
+                amount=form.cleaned_data['amount'],
+            )
+            return redirect('ledger:group_detail', group_id=group.id)
+    else:
+        form = SettlementForm(group=group, exclude_user=request.user)
+
+    return render(request, 'ledger/add_settlement.html', {'form': form, 'group': group})

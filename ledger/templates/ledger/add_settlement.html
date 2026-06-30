@@ -1,0 +1,11 @@
+{% extends 'ledger/base.html' %}
+{% block title %}Record Payment - {{ group.name }}{% endblock %}
+{% block content %}
+    <a href="{% url 'ledger:group_detail' group.id %}">&laquo; Back to {{ group.name }}</a>
+    <h1>Record a Payment in {{ group.name }}</h1>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Record Payment</button>
+    </form>
+{% endblock %}

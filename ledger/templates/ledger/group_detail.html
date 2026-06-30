@@ -5,7 +5,11 @@
 {% block content %}
     <a href="{% url 'ledger:group_list' %}">&laquo; Back to groups</a>
     <h1>{{ group.name }}</h1>
-    <p><a href="{% url 'ledger:add_expense' group.id %}">+ Add Expense</a></p>
+    <p>
+    <a href="{% url 'ledger:add_expense' group.id %}">+ Add Expense</a>
+    |
+    <a href="{% url 'ledger:add_settlement' group.id %}">Record a Payment</a>
+</p>
     <h2>Balances</h2>
     <ul>
     {% for b in balances %}
