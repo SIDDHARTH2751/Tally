@@ -1,0 +1,14 @@
+{% extends 'ledger/base.html' %}
+
+{% block title %}My Groups{% endblock %}
+
+{% block content %}
+    <h1>My Groups</h1>
+    <ul>
+    {% for group in groups %}
+        <li><a href="{% url 'ledger:group_detail' group.id %}">{{ group.name }}</a></li>
+    {% empty %}
+        <li>You don't belong to any groups yet.</li>
+    {% endfor %}
+    </ul>
+{% endblock %}

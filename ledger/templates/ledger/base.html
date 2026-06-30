@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{% block title %}Bill Splitter{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'ledger/style.css' %}">
+</head>
+<body>
+    <nav>
+        <a href="{% url 'ledger:group_list' %}">My Groups</a>
+    </nav>
+
+    <main>
+        {% block content %}
+        {% endblock %}
+    </main>
+      {% block extra_js %}{% endblock %}
+</body>
+</html>

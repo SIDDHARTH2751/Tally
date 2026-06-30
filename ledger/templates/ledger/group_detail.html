@@ -1,0 +1,33 @@
+{% extends 'ledger/base.html' %}
+
+{% block title %}{{ group.name }}{% endblock %}
+
+{% block content %}
+    <a href="{% url 'ledger:group_list' %}">&laquo; Back to groups</a>
+    <h1>{{ group.name }}</h1>
+    <p><a href="{% url 'ledger:add_expense' group.id %}">+ Add Expense</a></p>
+    <h2>Balances</h2>
+    <ul>
+    {% for b in balances %}
+        <li>{{ b.user.username }}: Rs.{{ b.amount }}</li>
+    {% endfor %}
+    </ul>
+
+    <h2>Who Should Pay Whom</h2>
+    <ul>
+    {% for d in debts %}
+        <li>{{ d.from_user.username }} should pay {{ d.to_user.username }} Rs.{{ d.amount }}</li>
+    {% empty %}
+        <li>Everyone is settled up!</li>
+    {% endfor %}
+    </ul>
+
+    <h2>Expenses</h2>
+    <ul>
+    {% for e in expenses %}
+        <li>{{ e.date }} — {{ e.description }} — Rs.{{ e.amount }} (paid by {{ e.paid_by.username }})</li>
+    {% empty %}
+        <li>No expenses yet.</li>
+    {% endfor %}
+    </ul>
+{% endblock %}
