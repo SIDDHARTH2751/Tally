@@ -28,16 +28,25 @@ class ExpenseForm(forms.Form):
 
 
 class SettlementForm(forms.Form):
-    paid_to = forms.ModelChoiceField(queryset=User.objects.none(), label="Pay to")
+    paid_by = forms.ModelChoiceField(queryset=User.objects.none(), label="Paid by")
+    paid_to = forms.ModelChoiceField(queryset=User.objects.none(), label="Paid to")
     amount = forms.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal('0.01'))
 
-    def __init__(self, *args, group=None, exclude_user=None, **kwargs):
+    def __init__(self, *args, group=None, **kwargs):
         super().__init__(*args, **kwargs)
         if group is not None:
-            queryset = group.members.all()
-            if exclude_user is not None:
-                queryset = queryset.exclude(id=exclude_user.id)
-            self.fields['paid_to'].queryset = queryset
+            self.fields['paid_by'].queryset = group.members.all()
+            self.fields['paid_to'].queryset = group.members.all()
+
+    def clean(self):
+        cleaned_data = super().clean()
+        paid_by = cleaned_data.get('paid_by')
+        paid_to = cleaned_data.get('paid_to')
+
+        if paid_by and paid_to and paid_by == paid_to:
+            raise forms.ValidationError("A person can't pay themselves.")
+
+        return cleaned_data
 
 
 class GroupForm(forms.Form):
@@ -136,17 +145,17 @@ def add_settlement(request, group_id):
     group = get_object_or_404(Group, id=group_id, members=request.user)
 
     if request.method == 'POST':
-        form = SettlementForm(request.POST, group=group, exclude_user=request.user)
+        form = SettlementForm(request.POST, group=group)
         if form.is_valid():
             Settlement.objects.create(
                 group=group,
-                paid_by=request.user,
+                paid_by=form.cleaned_data['paid_by'],
                 paid_to=form.cleaned_data['paid_to'],
                 amount=form.cleaned_data['amount'],
             )
             return redirect('ledger:group_detail', group_id=group.id)
     else:
-        form = SettlementForm(group=group, exclude_user=request.user)
+        form = SettlementForm(group=group, initial={'paid_by': request.user})
 
     return render(request, 'ledger/add_settlement.html', {'form': form, 'group': group})
 
