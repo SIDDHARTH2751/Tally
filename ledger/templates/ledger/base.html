@@ -7,8 +7,16 @@
 </head>
 <body>
     <nav>
-        <a href="{% url 'ledger:group_list' %}">My Groups</a>
-    </nav>
+    <a href="{% url 'ledger:group_list' %}">My Groups</a>
+    {% if user.is_authenticated %}
+        | <form method="post" action="{% url 'logout' %}" style="display: inline;">
+            {% csrf_token %}
+            <button type="submit" class="logout-btn">Log Out ({{ user.username }})</button>
+        </form>
+    {% else %}
+        | <a href="{% url 'login' %}">Log In</a>
+    {% endif %}
+</nav>
 
     <main>
         {% block content %}

@@ -5,7 +5,9 @@ from django.contrib.auth.models import User
 from django.shortcuts import render, get_object_or_404, redirect
 from .models import Group, Expense, ExpenseSplit
 from .services import get_group_balances, get_simplified_debts
-
+from django.contrib.auth import login
+from django.contrib.auth.forms import UserCreationForm
+from .services import get_group_balances, get_simplified_debts, splits_match_expense_total
 
 class ExpenseForm(forms.Form):
     description = forms.CharField(max_length=255)
@@ -51,6 +53,25 @@ def add_expense(request, group_id):
             description = form.cleaned_data['description']
             amount = form.cleaned_data['amount']
 
+            members = list(group.members.all())
+            share = (amount / len(members)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            running_total = Decimal('0.00')
+            calculated_splits = []
+
+            for i, member in enumerate(members):
+                if i == len(members) - 1:
+                    this_share = amount - running_total
+                else:
+                    this_share = share
+                    running_total += share
+                calculated_splits.append((member, this_share))
+
+            # Safety check: never save data that doesn't actually balance
+            split_amounts = [s[1] for s in calculated_splits]
+            if not splits_match_expense_total(amount, split_amounts):
+                form.add_error(None, "Could not split this expense evenly — please contact support.")
+                return render(request, 'ledger/add_expense.html', {'form': form, 'group': group})
+
             expense = Expense.objects.create(
                 group=group,
                 paid_by=request.user,
@@ -59,16 +80,7 @@ def add_expense(request, group_id):
                 split_type=Expense.SPLIT_EQUAL,
             )
 
-            members = list(group.members.all())
-            share = (amount / len(members)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-            running_total = Decimal('0.00')
-
-            for i, member in enumerate(members):
-                if i == len(members) - 1:
-                    this_share = amount - running_total
-                else:
-                    this_share = share
-                    running_total += share
+            for member, this_share in calculated_splits:
                 ExpenseSplit.objects.create(expense=expense, user=member, amount_owed=this_share)
 
             return redirect('ledger:group_detail', group_id=group.id)
@@ -76,3 +88,15 @@ def add_expense(request, group_id):
         form = ExpenseForm()
 
     return render(request, 'ledger/add_expense.html', {'form': form, 'group': group})
+
+def signup(request):
+    if request.method == 'POST':
+        form = UserCreationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            return redirect('ledger:group_list')
+    else:
+        form = UserCreationForm()
+
+    return render(request, 'ledger/signup.html', {'form': form})

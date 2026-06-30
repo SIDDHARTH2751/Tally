@@ -93,3 +93,13 @@ def get_simplified_debts(group):
             j += 1
 
     return transactions
+
+def splits_match_expense_total(expense_amount, splits):
+    """
+    Returns True if a list of ExpenseSplit amounts sums exactly
+    to the expense's total amount. Used as a safety check before
+    saving, since Decimal rounding bugs should never silently
+    corrupt financial data.
+    """
+    total_split = sum(split_amount for split_amount in splits)
+    return total_split == expense_amount

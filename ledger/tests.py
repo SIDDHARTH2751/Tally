@@ -79,3 +79,12 @@ class BalanceCalculationTests(TestCase):
         for d in debts:
             self.assertEqual(d['to_user'], self.alice)
             self.assertEqual(d['amount'], Decimal('1000.00'))
+
+    def test_splits_validation_catches_mismatch(self):
+        from .services import splits_match_expense_total
+
+        # Correct case
+        self.assertTrue(splits_match_expense_total(Decimal('100.00'), [Decimal('50.00'), Decimal('50.00')]))
+
+        # Broken case — should be caught
+        self.assertFalse(splits_match_expense_total(Decimal('100.00'), [Decimal('40.00'), Decimal('50.00')]))
