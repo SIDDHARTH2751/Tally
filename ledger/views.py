@@ -1,15 +1,30 @@
 from decimal import Decimal, ROUND_HALF_UP
 from django import forms
+from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from django.shortcuts import render, get_object_or_404, redirect
-from .models import Group, Expense, ExpenseSplit
-from .services import get_group_balances, get_simplified_debts
-from django.contrib.auth import login
-from django.contrib.auth.forms import UserCreationForm
-from .services import get_group_balances, get_simplified_debts, splits_match_expense_total
-from .models import Group, Expense, ExpenseSplit, Settlement
 from .models import Group, GroupMembership, Expense, ExpenseSplit, Settlement
+from .services import get_group_balances, get_simplified_debts, splits_match_expense_total
+
+
+class ExpenseForm(forms.Form):
+    description = forms.CharField(max_length=255)
+    amount = forms.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal('0.01'))
+    paid_by = forms.ModelChoiceField(queryset=User.objects.none(), label="Paid by")
+    participants = forms.ModelMultipleChoiceField(
+        queryset=User.objects.none(),
+        widget=forms.CheckboxSelectMultiple,
+        label="Split between"
+    )
+
+    def __init__(self, *args, group=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if group is not None:
+            self.fields['paid_by'].queryset = group.members.all()
+            self.fields['participants'].queryset = group.members.all()
+            self.fields['participants'].initial = group.members.all()
 
 
 class SettlementForm(forms.Form):
@@ -24,9 +39,6 @@ class SettlementForm(forms.Form):
                 queryset = queryset.exclude(id=exclude_user.id)
             self.fields['paid_to'].queryset = queryset
 
-class ExpenseForm(forms.Form):
-    description = forms.CharField(max_length=255)
-    amount = forms.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal('0.01'))
 
 class GroupForm(forms.Form):
     name = forms.CharField(max_length=100, label="Group name")
@@ -40,40 +52,7 @@ class GroupForm(forms.Form):
     def __init__(self, *args, current_user=None, **kwargs):
         super().__init__(*args, **kwargs)
         if current_user is not None:
-            # Show every user EXCEPT the creator — they're added automatically
             self.fields['members'].queryset = User.objects.exclude(id=current_user.id)
-
-class ExpenseForm(forms.Form):
-    description = forms.CharField(max_length=255)
-    amount = forms.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal('0.01'))
-    paid_by = forms.ModelChoiceField(queryset=User.objects.none(), label="Paid by")
-
-    def __init__(self, *args, group=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        if group is not None:
-            self.fields['paid_by'].queryset = group.members.all()
-
-
-@login_required
-def create_group(request):
-    if request.method == 'POST':
-        form = GroupForm(request.POST, current_user=request.user)
-        if form.is_valid():
-            group = Group.objects.create(
-                name=form.cleaned_data['name'],
-                created_by=request.user
-            )
-            # The creator is always a member of their own group
-            GroupMembership.objects.create(group=group, user=request.user)
-
-            for member in form.cleaned_data['members']:
-                GroupMembership.objects.create(group=group, user=member)
-
-            return redirect('ledger:group_detail', group_id=group.id)
-    else:
-        form = GroupForm(current_user=request.user)
-
-    return render(request, 'ledger/create_group.html', {'form': form})
 
 
 @login_required
@@ -115,14 +94,14 @@ def add_expense(request, group_id):
             description = form.cleaned_data['description']
             amount = form.cleaned_data['amount']
             paid_by = form.cleaned_data['paid_by']
+            participants = list(form.cleaned_data['participants'])
 
-            members = list(group.members.all())
-            share = (amount / len(members)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            share = (amount / len(participants)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
             running_total = Decimal('0.00')
             calculated_splits = []
 
-            for i, member in enumerate(members):
-                if i == len(members) - 1:
+            for i, member in enumerate(participants):
+                if i == len(participants) - 1:
                     this_share = amount - running_total
                 else:
                     this_share = share
@@ -152,19 +131,6 @@ def add_expense(request, group_id):
     return render(request, 'ledger/add_expense.html', {'form': form, 'group': group})
 
 
-
-def signup(request):
-    if request.method == 'POST':
-        form = UserCreationForm(request.POST)
-        if form.is_valid():
-            user = form.save()
-            login(request, user)
-            return redirect('ledger:group_list')
-    else:
-        form = UserCreationForm()
-
-    return render(request, 'ledger/signup.html', {'form': form})
-
 @login_required
 def add_settlement(request, group_id):
     group = get_object_or_404(Group, id=group_id, members=request.user)
@@ -183,3 +149,37 @@ def add_settlement(request, group_id):
         form = SettlementForm(group=group, exclude_user=request.user)
 
     return render(request, 'ledger/add_settlement.html', {'form': form, 'group': group})
+
+
+@login_required
+def create_group(request):
+    if request.method == 'POST':
+        form = GroupForm(request.POST, current_user=request.user)
+        if form.is_valid():
+            group = Group.objects.create(
+                name=form.cleaned_data['name'],
+                created_by=request.user
+            )
+            GroupMembership.objects.create(group=group, user=request.user)
+
+            for member in form.cleaned_data['members']:
+                GroupMembership.objects.create(group=group, user=member)
+
+            return redirect('ledger:group_detail', group_id=group.id)
+    else:
+        form = GroupForm(current_user=request.user)
+
+    return render(request, 'ledger/create_group.html', {'form': form})
+
+
+def signup(request):
+    if request.method == 'POST':
+        form = UserCreationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            return redirect('ledger:group_list')
+    else:
+        form = UserCreationForm()
+
+    return render(request, 'ledger/signup.html', {'form': form})
