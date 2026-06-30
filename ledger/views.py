@@ -11,6 +11,7 @@ from .services import get_group_balances, get_simplified_debts, splits_match_exp
 from .models import Group, Expense, ExpenseSplit, Settlement
 from .models import Group, GroupMembership, Expense, ExpenseSplit, Settlement
 
+
 class SettlementForm(forms.Form):
     paid_to = forms.ModelChoiceField(queryset=User.objects.none(), label="Pay to")
     amount = forms.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal('0.01'))
@@ -41,6 +42,17 @@ class GroupForm(forms.Form):
         if current_user is not None:
             # Show every user EXCEPT the creator — they're added automatically
             self.fields['members'].queryset = User.objects.exclude(id=current_user.id)
+
+class ExpenseForm(forms.Form):
+    description = forms.CharField(max_length=255)
+    amount = forms.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal('0.01'))
+    paid_by = forms.ModelChoiceField(queryset=User.objects.none(), label="Paid by")
+
+    def __init__(self, *args, group=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if group is not None:
+            self.fields['paid_by'].queryset = group.members.all()
+
 
 @login_required
 def create_group(request):
@@ -98,10 +110,11 @@ def add_expense(request, group_id):
     group = get_object_or_404(Group, id=group_id, members=request.user)
 
     if request.method == 'POST':
-        form = ExpenseForm(request.POST)
+        form = ExpenseForm(request.POST, group=group)
         if form.is_valid():
             description = form.cleaned_data['description']
             amount = form.cleaned_data['amount']
+            paid_by = form.cleaned_data['paid_by']
 
             members = list(group.members.all())
             share = (amount / len(members)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
@@ -116,7 +129,6 @@ def add_expense(request, group_id):
                     running_total += share
                 calculated_splits.append((member, this_share))
 
-            # Safety check: never save data that doesn't actually balance
             split_amounts = [s[1] for s in calculated_splits]
             if not splits_match_expense_total(amount, split_amounts):
                 form.add_error(None, "Could not split this expense evenly — please contact support.")
@@ -124,7 +136,7 @@ def add_expense(request, group_id):
 
             expense = Expense.objects.create(
                 group=group,
-                paid_by=request.user,
+                paid_by=paid_by,
                 description=description,
                 amount=amount,
                 split_type=Expense.SPLIT_EQUAL,
@@ -135,9 +147,11 @@ def add_expense(request, group_id):
 
             return redirect('ledger:group_detail', group_id=group.id)
     else:
-        form = ExpenseForm()
+        form = ExpenseForm(group=group)
 
     return render(request, 'ledger/add_expense.html', {'form': form, 'group': group})
+
+
 
 def signup(request):
     if request.method == 'POST':
